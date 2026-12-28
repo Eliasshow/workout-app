@@ -9,6 +9,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  open_filex: ^4.4.0 # ajuste para a versão compatível com seu SDK
+  package_info_plus: ^8.0.0 # ajuste para a versão compatível com seu SDK
 
   # Supabase e Autenticacao
   supabase_flutter: ^2.8.0
