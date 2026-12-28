@@ -37,8 +37,16 @@ jobs:
       - name: Compilar APK Release
         run: flutter build apk --release --android-skip-build-dependency-validation
 
-      - name: Disponibilizar APK para download
-        uses: actions/upload-artifact@v4
+      - name: Ler versão do pubspec.yaml
+        run: |
+          VERSION=$(grep '^version:' pubspec.yaml | sed 's/version: //' | tr -d '[:space:]')
+          echo "APP_VERSION=$VERSION" >> $GITHUB_ENV
+
+      - name: Publicar Release com APK
+        uses: softprops/action-gh-release@v2
         with:
-          name: workout-app-release
-          path: build/app/outputs/flutter-apk/app-release.apk
+          tag_name: v${{ env.APP_VERSION }}
+          name: Versão ${{ env.APP_VERSION }}
+          files: build/app/outputs/flutter-apk/app-release.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
