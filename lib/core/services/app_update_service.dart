@@ -42,11 +42,14 @@ class AppUpdateService {
       if (remoteBuild <= currentBuild) return;
 
       final assets = (data['assets'] as List<dynamic>? ?? []);
-      final apkAsset = assets.cast?>().firstWhere(
-            (a) => (a?['name'] as String? ?? '').endsWith('.apk'),
-            orElse: () => null,
-          );
-
+final apkAsset = assets
+    .whereType>()
+    .cast?>()
+    .firstWhere(
+      (asset) => (asset?['name'] as String?)?.endsWith('.apk') == true,
+      orElse: () => null,
+    );
+    
       if (apkAsset == null || !context.mounted) return;
       final assetApiUrl = apkAsset['url'] as String;
 
