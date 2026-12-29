@@ -10,7 +10,7 @@ class AppUpdateService {
   static const String _repoOwner = 'Eliasshow';
   static const String _repoName = 'workout-app';
 
-  // Como o repositório é privado, cole aqui um token do GitHub com permissão apenas de leitura (Contents: Read-only)
+  // Cole aqui o seu token do GitHub (github_pat_...) com permissão Contents: Read-only
   static const String _githubToken = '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';
 
   static Future<void> checkForUpdate(BuildContext context) async {
@@ -21,7 +21,9 @@ class AppUpdateService {
       final currentBuild = int.tryParse(info.buildNumber) ?? 1;
 
       final client = HttpClient();
-      final uri = Uri.parse('https://api.github.com/repos/$_repoOwner/$_repoName/releases/latest');
+      final uri = Uri.parse(
+        'https://api.github.com/repos/$_repoOwner/$_repoName/releases/latest',
+      );
       final request = await client.getUrl(uri);
       request.headers.set('User-Agent', 'workout-app');
       request.headers.set('Accept', 'application/vnd.github+json');
@@ -33,25 +35,30 @@ class AppUpdateService {
       if (response.statusCode != 200) return;
 
       final body = await response.transform(utf8.decoder).join();
-      final data = jsonDecode(body) as Map<String, dynamic>;
+      final data = jsonDecode(body);
+      if (data is! Map) return;
 
-      final tagName = (data['tag_name'] as String? ?? '').replaceFirst('v', '');
+      final tagName = (data['tag_name']?.toString() ?? '').replaceFirst('v', '');
       final parts = tagName.split('+');
       final remoteBuild = parts.length > 1 ? (int.tryParse(parts[1]) ?? 0) : 0;
 
       if (remoteBuild <= currentBuild) return;
 
-      final assets = (data['assets'] as List<dynamic>? ?? []);
-final apkAsset = assets
-    .whereType>()
-    .cast?>()
-    .firstWhere(
-      (asset) => (asset?['name'] as String?)?.endsWith('.apk') == true,
-      orElse: () => null,
-    );
-    
-      if (apkAsset == null || !context.mounted) return;
-      final assetApiUrl = apkAsset['url'] as String;
+      final assets = data['assets'];
+      String? assetApiUrl;
+      if (assets is List) {
+        for (final item in assets) {
+          if (item is Map) {
+            final name = item['name']?.toString() ?? '';
+            if (name.endsWith('.apk')) {
+              assetApiUrl = item['url']?.toString();
+              break;
+            }
+          }
+        }
+      }
+
+      if (assetApiUrl == null || !context.mounted) return;
 
       _showUpdateDialog(context, tagName, assetApiUrl);
     } catch (_) {
@@ -59,7 +66,11 @@ final apkAsset = assets
     }
   }
 
-  static void _showUpdateDialog(BuildContext context, String newVersion, String assetUrl) {
+  static void _showUpdateDialog(
+    BuildContext context,
+    String newVersion,
+    String assetUrl,
+  ) {
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -70,7 +81,10 @@ final apkAsset = assets
           children: [
             Icon(Icons.system_update_rounded, color: Color(0xFFF97316)),
             SizedBox(width: 10),
-            Text('Atualização Disponível', style: TextStyle(color: Colors.white, fontSize: 17)),
+            Text(
+              'Atualização Disponível',
+              style: TextStyle(color: Colors.white, fontSize: 17),
+            ),
           ],
         ),
         content: Text(
@@ -80,22 +94,36 @@ final apkAsset = assets
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Depois', style: TextStyle(color: Colors.white54)),
+            child: const Text(
+              'Depois',
+              style: TextStyle(color: Colors.white54),
+            ),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFF97316)),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFF97316),
+            ),
             onPressed: () {
               Navigator.pop(ctx);
               _downloadAndInstall(context, assetUrl);
             },
-            child: const Text('Atualizar Agora', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+            child: const Text(
+              'Atualizar Agora',
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
           ),
         ],
       ),
     );
   }
 
-  static Future<void> _downloadAndInstall(BuildContext context, String assetUrl) async {
+  static Future<void> _downloadAndInstall(
+    BuildContext context,
+    String assetUrl,
+  ) async {
     final progressNotifier = ValueNotifier<double>(0.0);
 
     showDialog(
@@ -109,7 +137,13 @@ final apkAsset = assets
           builder: (_, progress, __) => Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text('Baixando atualização...', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+              const Text(
+                'Baixando atualização...',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
               const SizedBox(height: 16),
               LinearProgressIndicator(
                 value: progress > 0 ? progress : null,
@@ -117,7 +151,10 @@ final apkAsset = assets
                 backgroundColor: Colors.white12,
               ),
               const SizedBox(height: 10),
-              Text('${(progress * 100).toInt()}%', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+              Text(
+                '${(progress * 100).toInt()}%',
+                style: const TextStyle(color: Colors.white70, fontSize: 12),
+              ),
             ],
           ),
         ),
